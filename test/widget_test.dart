@@ -85,7 +85,7 @@ void main() {
     await tester.tap(find.byKey(const Key('sign-in-button')));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Profile'), findsOneWidget);
+    expect(find.byIcon(Icons.account_circle_outlined), findsOneWidget);
     expect(
       requests.any((request) => request.url.path == '/books.json'),
       isTrue,
@@ -154,7 +154,7 @@ void main() {
     final (client, _) = await _pumpApp(tester);
     addTearDown(client.close);
 
-    await tester.tap(find.byTooltip('Borrowing history'));
+    await tester.tap(find.byIcon(Icons.history));
     await tester.pumpAndSettle();
 
     expect(find.text('Borrowing History'), findsOneWidget);
@@ -172,7 +172,7 @@ void main() {
     final (client, _) = await _pumpApp(tester);
     addTearDown(client.close);
 
-    await tester.tap(find.byTooltip('Profile'));
+    await tester.tap(find.byIcon(Icons.account_circle_outlined));
     await tester.pumpAndSettle();
 
     expect(find.text('Profile'), findsOneWidget);
@@ -190,6 +190,28 @@ void main() {
     await tester.tap(find.byKey(const Key('sign-out-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('student-id-field')), findsOneWidget);
+  });
+
+  testWidgets('uses a labeled navigation rail on wide screens', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final (client, _) = await _pumpApp(tester);
+    addTearDown(client.close);
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('Books'), findsOneWidget);
+    expect(find.text('Borrowing history'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+
+    await tester.tap(find.text('Borrowing history'));
+    await tester.pumpAndSettle();
+    expect(find.text('Borrowing History'), findsOneWidget);
   });
 
   testWidgets('shows the tenth sample book in the collection', (

@@ -5,12 +5,16 @@ class ProfileScreen extends StatelessWidget {
     required this.totalBooks,
     required this.borrowedBooks,
     required this.statisticsAvailable,
+    required this.studentId,
+    required this.onSignOut,
     super.key,
   });
 
   final int totalBooks;
   final int borrowedBooks;
   final bool statisticsAvailable;
+  final String studentId;
+  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -35,20 +39,15 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Sample User',
+                    'Student Member',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const Text('Library Member'),
                   const Divider(height: 32),
-                  const ListTile(
+                  ListTile(
                     leading: Icon(Icons.badge_outlined),
-                    title: Text('Name'),
-                    subtitle: Text('Sample User'),
-                  ),
-                  const ListTile(
-                    leading: Icon(Icons.email_outlined),
-                    title: Text('Email'),
-                    subtitle: Text('sample.user@example.com'),
+                    title: const Text('Student ID'),
+                    subtitle: Text(studentId),
                   ),
                 ],
               ),
@@ -89,6 +88,13 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('sign-out-button'),
+            onPressed: onSignOut,
+            icon: const Icon(Icons.logout),
+            label: const Text('Sign out'),
           ),
         ],
       ),

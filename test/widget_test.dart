@@ -8,10 +8,13 @@ import 'package:http/testing.dart';
 import 'package:capstone_gabuya/main.dart';
 import 'package:capstone_gabuya/widgets/book_list_item.dart';
 
+const _testStudentId = 'test-student-24';
+
 Future<(http.Client, List<http.Request>)> _pumpApp(
   WidgetTester tester, {
   Object? books,
   Object? history,
+  bool signIn = true,
 }) async {
   final requests = <http.Request>[];
   final client = MockClient((request) async {
@@ -42,12 +45,53 @@ Future<(http.Client, List<http.Request>)> _pumpApp(
     return http.Response('Not found', 404);
   });
 
-  await tester.pumpWidget(BookTrackerApp(httpClient: client));
+  await tester.pumpWidget(
+    BookTrackerApp(httpClient: client, demoStudentId: _testStudentId),
+  );
   await tester.pumpAndSettle();
+  if (signIn) {
+    await tester.enterText(
+      find.byKey(const Key('student-id-field')),
+      _testStudentId,
+    );
+    await tester.tap(find.byKey(const Key('sign-in-button')));
+    await tester.pumpAndSettle();
+  }
   return (client, requests);
 }
 
 void main() {
+  testWidgets('only the configured student ID can sign in', (
+    WidgetTester tester,
+  ) async {
+    final (client, requests) = await _pumpApp(tester, signIn: false);
+    addTearDown(client.close);
+
+    await tester.enterText(
+      find.byKey(const Key('student-id-field')),
+      'wrong-student-id',
+    );
+    await tester.tap(find.byKey(const Key('sign-in-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('That student ID is not recognized.'), findsOneWidget);
+    expect(find.text('Book Borrowing Tracker'), findsOneWidget);
+    expect(requests, isEmpty);
+
+    await tester.enterText(
+      find.byKey(const Key('student-id-field')),
+      _testStudentId,
+    );
+    await tester.tap(find.byKey(const Key('sign-in-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Profile'), findsOneWidget);
+    expect(
+      requests.any((request) => request.url.path == '/books.json'),
+      isTrue,
+    );
+  });
+
   testWidgets('requires a title and author before adding a book', (
     WidgetTester tester,
   ) async {
@@ -132,14 +176,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Profile'), findsOneWidget);
-    expect(find.text('Sample User'), findsNWidgets(2));
-    expect(find.text('sample.user@example.com'), findsOneWidget);
+    expect(find.text('Student Member'), findsOneWidget);
+    expect(find.text(_testStudentId), findsOneWidget);
     expect(find.text('Library Member'), findsOneWidget);
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('Borrowed'), findsOneWidget);
     expect(find.text('Available'), findsOneWidget);
     expect(find.text('10'), findsNWidgets(2));
     expect(find.text('0'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sign-out-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('student-id-field')), findsOneWidget);
   });
 
   testWidgets('shows the tenth sample book in the collection', (

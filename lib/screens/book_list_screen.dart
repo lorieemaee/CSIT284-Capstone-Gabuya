@@ -10,9 +10,16 @@ import 'borrowing_history_screen.dart';
 import 'profile_screen.dart';
 
 class BookListScreen extends StatefulWidget {
-  const BookListScreen({super.key, this.httpClient});
+  const BookListScreen({
+    required this.studentId,
+    required this.onSignOut,
+    super.key,
+    this.httpClient,
+  });
 
   final http.Client? httpClient;
+  final String studentId;
+  final VoidCallback onSignOut;
 
   @override
   State<BookListScreen> createState() => _BookListScreenState();
@@ -562,6 +569,8 @@ class _BookListScreenState extends State<BookListScreen> {
                         .where((book) => book.isBorrowed)
                         .length,
                     statisticsAvailable: !_isLoading && _loadError == null,
+                    studentId: widget.studentId,
+                    onSignOut: widget.onSignOut,
                   ),
                 ),
               );

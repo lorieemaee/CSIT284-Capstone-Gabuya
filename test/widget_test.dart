@@ -160,11 +160,13 @@ void main() {
     expect(find.text('Borrowing History'), findsOneWidget);
     expect(find.text('No history yet.'), findsOneWidget);
     expect(find.byType(Card), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.text('Books'));
     await tester.pumpAndSettle();
 
     expect(find.text('Book Borrowing Tracker'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   testWidgets('opens the sample profile with live library statistics', (
@@ -176,7 +178,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.account_circle_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Profile'), findsNWidgets(2));
     expect(find.text('Student Member'), findsOneWidget);
     expect(find.text(_testStudentId), findsOneWidget);
     expect(find.text('Library Member'), findsOneWidget);
@@ -237,13 +239,25 @@ void main() {
     final historyPanel = find.byType(Card);
     final panelSize = tester.getSize(historyPanel);
     final panelTopLeft = tester.getTopLeft(historyPanel);
+    final railWidth = tester.getSize(find.byType(NavigationRail)).width;
+    final contentCenterX = (1280 + railWidth + 1) / 2;
     expect(panelSize.width, lessThanOrEqualTo(840));
-    expect(panelTopLeft.dx + panelSize.width / 2, closeTo(640, 1));
+    expect(panelTopLeft.dx + panelSize.width / 2, closeTo(contentCenterX, 1));
     expect(find.text('Borrowed "The Hobbit" on 2026-12-02'), findsOneWidget);
     expect(
       find.descendant(of: historyPanel, matching: find.byIcon(Icons.bookmark)),
       findsOneWidget,
     );
+    expect(find.byType(NavigationRail), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.account_circle_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Student Member'), findsOneWidget);
+    expect(find.byType(NavigationRail), findsOneWidget);
+
+    await tester.tap(find.text('Books'));
+    await tester.pumpAndSettle();
+    expect(find.text('Book Borrowing Tracker'), findsOneWidget);
   });
 
   testWidgets('keeps profile cards centered and bounded on wide screens', (
@@ -262,11 +276,13 @@ void main() {
 
     final profileCards = find.byType(Card);
     expect(profileCards, findsNWidgets(2));
+    final railWidth = tester.getSize(find.byType(NavigationRail)).width;
+    final contentCenterX = (1280 + railWidth + 1) / 2;
     for (var index = 0; index < 2; index++) {
       final size = tester.getSize(profileCards.at(index));
       final topLeft = tester.getTopLeft(profileCards.at(index));
       expect(size.width, lessThanOrEqualTo(760));
-      expect(topLeft.dx + size.width / 2, closeTo(640, 1));
+      expect(topLeft.dx + size.width / 2, closeTo(contentCenterX, 1));
     }
   });
 
@@ -290,6 +306,48 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Author: J.R.R. Tolkien'), findsOneWidget);
+  });
+
+  testWidgets('sorts books by title in ascending and descending order', (
+    WidgetTester tester,
+  ) async {
+    final (client, _) = await _pumpApp(
+      tester,
+      books: {
+        'z-book': {
+          'title': 'Zebra',
+          'author': 'Author Z',
+          'isBorrowed': false,
+          'dueDate': null,
+        },
+        'b-book': {
+          'title': 'Beta',
+          'author': 'Author B',
+          'isBorrowed': false,
+          'dueDate': null,
+        },
+        'a-book': {
+          'title': 'Alpha',
+          'author': 'Author A',
+          'isBorrowed': false,
+          'dueDate': null,
+        },
+      },
+    );
+    addTearDown(client.close);
+
+    double titleTop(String title) => tester.getTopLeft(find.text(title)).dy;
+
+    expect(titleTop('Alpha'), lessThan(titleTop('Beta')));
+    expect(titleTop('Beta'), lessThan(titleTop('Zebra')));
+    expect(find.text('A-Z'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('sort-order-button')));
+    await tester.pumpAndSettle();
+
+    expect(titleTop('Zebra'), lessThan(titleTop('Beta')));
+    expect(titleTop('Beta'), lessThan(titleTop('Alpha')));
+    expect(find.text('Z-A'), findsOneWidget);
   });
 
   testWidgets('seeds sample books only when the database is empty', (
@@ -364,7 +422,16 @@ void main() {
     final (client, requests) = await _pumpApp(tester);
     addTearDown(client.close);
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Borrow').first);
+    final flutterBook = find.ancestor(
+      of: find.text('Flutter in Action'),
+      matching: find.byType(BookListItem),
+    );
+    await tester.tap(
+      find.descendant(
+        of: flutterBook,
+        matching: find.widgetWithText(ElevatedButton, 'Borrow'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final updateRequest = requests.singleWhere(
@@ -420,7 +487,16 @@ void main() {
     final (client, requests) = await _pumpApp(tester);
     addTearDown(client.close);
 
-    await tester.tap(find.byTooltip('Book options').first);
+    final flutterBook = find.ancestor(
+      of: find.text('Flutter in Action'),
+      matching: find.byType(BookListItem),
+    );
+    await tester.tap(
+      find.descendant(
+        of: flutterBook,
+        matching: find.byTooltip('Book options'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
@@ -437,7 +513,15 @@ void main() {
     final update = jsonDecode(updateRequest.body) as Map<String, dynamic>;
     expect(update['title'], 'Updated Title');
     expect(update['author'], 'Updated Author');
-    expect(find.text('Updated Title'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Updated Title');
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(BookListItem),
+        matching: find.text('Updated Title'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('deleting a book removes its database record', (
@@ -446,7 +530,16 @@ void main() {
     final (client, requests) = await _pumpApp(tester);
     addTearDown(client.close);
 
-    await tester.tap(find.byTooltip('Book options').first);
+    final flutterBook = find.ancestor(
+      of: find.text('Flutter in Action'),
+      matching: find.byType(BookListItem),
+    );
+    await tester.tap(
+      find.descendant(
+        of: flutterBook,
+        matching: find.byTooltip('Book options'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();

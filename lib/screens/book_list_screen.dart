@@ -37,6 +37,8 @@ class _BookListScreenState extends State<BookListScreen> {
   final List<String> _history = [];
   final Set<String> _pendingBookIds = {};
   String _searchQuery = '';
+  int _selectedDestinationIndex = 0;
+  bool _isTitleAscending = true;
   String? _loadError;
   bool _isLoading = true;
 
@@ -546,30 +548,6 @@ class _BookListScreenState extends State<BookListScreen> {
         .showSnackBar(SnackBar(content: Text('$action: $details')));
   }
 
-  void _openProfile() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) => ProfileScreen(
-          totalBooks: _books.length,
-          borrowedBooks: _books.where((book) => book.isBorrowed).length,
-          statisticsAvailable: !_isLoading && _loadError == null,
-          studentId: widget.studentId,
-          onSignOut: widget.onSignOut,
-        ),
-      ),
-    );
-  }
-
-  void _openHistory() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) => BorrowingHistoryScreen(
-          history: List<String>.unmodifiable(_history),
-        ),
-      ),
-    );
-  }
-
   void _onNavigationDestinationSelected(int index) {
     if (index == 1) {
       if (_isLoading || _loadError != null) {
@@ -579,10 +557,91 @@ class _BookListScreenState extends State<BookListScreen> {
         );
         return;
       }
-      _openHistory();
-    } else if (index == 2) {
-      _openProfile();
     }
+    setState(() => _selectedDestinationIndex = index);
+  }
+
+  Widget _buildBookListContent(List<Book> filteredBooks) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_loadError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Could not load books: $_loadError'),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: _loadData, child: const Text('Retry')),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Search books or authors',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) {
+                    setState(() => _searchQuery = value);
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: _isTitleAscending
+                    ? 'Sort title Z-A'
+                    : 'Sort title A-Z',
+                child: OutlinedButton.icon(
+                  key: const Key('sort-order-button'),
+                  onPressed: () {
+                    setState(() {
+                      _isTitleAscending = !_isTitleAscending;
+                    });
+                  },
+                  icon: Icon(
+                    _isTitleAscending
+                        ? Icons.arrow_upward
+                        : Icons.arrow_downward,
+                  ),
+                  label: Text(_isTitleAscending ? 'A-Z' : 'Z-A'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: filteredBooks.isEmpty
+              ? const Center(child: Text('No books found.'))
+              : ListView.builder(
+                  itemCount: filteredBooks.length,
+                  itemBuilder: (context, index) {
+                    final book = filteredBooks[index];
+                    return BookListItem(
+                      book: book,
+                      isUpdating: _pendingBookIds.contains(book.id),
+                      onEdit: () => _showBookDialog(book),
+                      onDelete: () => _confirmDeleteBook(book),
+                      onToggleBorrowStatus: () => _toggleBorrowStatus(book),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -591,6 +650,21 @@ class _BookListScreenState extends State<BookListScreen> {
       return book.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           book.author.toLowerCase().contains(_searchQuery.toLowerCase());
     }).toList();
+    filteredBooks.sort((first, second) {
+      final titleComparison = first.title.toLowerCase().compareTo(
+        second.title.toLowerCase(),
+      );
+      if (titleComparison == 0) {
+        return first.id.compareTo(second.id);
+      }
+      return _isTitleAscending ? titleComparison : -titleComparison;
+    });
+
+    final title = switch (_selectedDestinationIndex) {
+      1 => 'Borrowing History',
+      2 => 'Profile',
+      _ => 'Book Borrowing Tracker',
+    };
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -598,12 +672,12 @@ class _BookListScreenState extends State<BookListScreen> {
         final extendNavigationRail = constraints.maxWidth >= 1200;
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Book Borrowing Tracker')),
+          appBar: AppBar(title: Text(title)),
           body: Row(
             children: [
               if (useNavigationRail) ...[
                 NavigationRail(
-                  selectedIndex: 0,
+                  selectedIndex: _selectedDestinationIndex,
                   extended: extendNavigationRail,
                   labelType: extendNavigationRail
                       ? null
@@ -628,72 +702,31 @@ class _BookListScreenState extends State<BookListScreen> {
                 const VerticalDivider(width: 1),
               ],
               Expanded(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _loadError != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text('Could not load books: $_loadError'),
-                              const SizedBox(height: 12),
-                              FilledButton(
-                                onPressed: _loadData,
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : Column(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: TextField(
-                              decoration: const InputDecoration(
-                                labelText: 'Search books or authors',
-                                prefixIcon: Icon(Icons.search),
-                                border: OutlineInputBorder(),
-                              ),
-                              onChanged: (value) {
-                                setState(() {
-                                  _searchQuery = value;
-                                });
-                              },
-                            ),
-                          ),
-                          Expanded(
-                            child: filteredBooks.isEmpty
-                                ? const Center(child: Text('No books found.'))
-                                : ListView.builder(
-                                    itemCount: filteredBooks.length,
-                                    itemBuilder: (ctx, index) {
-                                      final book = filteredBooks[index];
-                                      return BookListItem(
-                                        book: book,
-                                        isUpdating: _pendingBookIds.contains(
-                                          book.id,
-                                        ),
-                                        onEdit: () => _showBookDialog(book),
-                                        onDelete: () =>
-                                            _confirmDeleteBook(book),
-                                        onToggleBorrowStatus: () =>
-                                            _toggleBorrowStatus(book),
-                                      );
-                                    },
-                                  ),
-                          ),
-                        ],
-                      ),
+                child: IndexedStack(
+                  index: _selectedDestinationIndex,
+                  children: [
+                    _buildBookListContent(filteredBooks),
+                    BorrowingHistoryScreen(
+                      history: List<String>.unmodifiable(_history),
+                    ),
+                    ProfileScreen(
+                      totalBooks: _books.length,
+                      borrowedBooks: _books
+                          .where((book) => book.isBorrowed)
+                          .length,
+                      statisticsAvailable: !_isLoading && _loadError == null,
+                      studentId: widget.studentId,
+                      onSignOut: widget.onSignOut,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
           bottomNavigationBar: useNavigationRail
               ? null
               : NavigationBar(
-                  selectedIndex: 0,
+                  selectedIndex: _selectedDestinationIndex,
                   onDestinationSelected: _onNavigationDestinationSelected,
                   destinations: const [
                     NavigationDestination(
@@ -711,13 +744,15 @@ class _BookListScreenState extends State<BookListScreen> {
                     ),
                   ],
                 ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: _isLoading || _loadError != null
-                ? null
-                : _showBookDialog,
-            tooltip: 'Add book',
-            child: const Icon(Icons.add),
-          ),
+          floatingActionButton: _selectedDestinationIndex == 0
+              ? FloatingActionButton(
+                  onPressed: _isLoading || _loadError != null
+                      ? null
+                      : _showBookDialog,
+                  tooltip: 'Add book',
+                  child: const Icon(Icons.add),
+                )
+              : null,
         );
       },
     );

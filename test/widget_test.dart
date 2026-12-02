@@ -219,8 +219,8 @@ void main() {
       tester,
       history: {
         'entry-1': {
-          'message': 'Borrowed "The Hobbit" on 2026-12-02',
-          'timestamp': '2026-12-02T10:00:00.000Z',
+          'message': 'Borrowed "The Hobbit" on 2026-12-12',
+          'timestamp': '2026-12-12T10:00:00.000Z',
         },
       },
     );
@@ -243,7 +243,10 @@ void main() {
     final contentCenterX = (1280 + railWidth + 1) / 2;
     expect(panelSize.width, lessThanOrEqualTo(840));
     expect(panelTopLeft.dx + panelSize.width / 2, closeTo(contentCenterX, 1));
-    expect(find.text('Borrowed "The Hobbit" on 2026-12-02'), findsOneWidget);
+    expect(
+      find.text('Borrowed "The Hobbit" on December 12, 2026'),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: historyPanel, matching: find.byIcon(Icons.bookmark)),
       findsOneWidget,
@@ -449,7 +452,12 @@ void main() {
           request.url.path == '/borrowing-history.json',
     );
     final event = jsonDecode(historyRequest.body) as Map<String, dynamic>;
-    expect(event['message'], startsWith('Borrowed "Flutter in Action" on '));
+    expect(
+      event['message'],
+      matches(
+        RegExp(r'^Borrowed "Flutter in Action" on [A-Z][a-z]+ \d{1,2}, \d{4}$'),
+      ),
+    );
   });
 
   testWidgets('returning a book clears its due date in the database', (

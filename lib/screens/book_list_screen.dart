@@ -28,6 +28,20 @@ class BookListScreen extends StatefulWidget {
 class _BookListScreenState extends State<BookListScreen> {
   static const _databaseHost =
       'gabuya-capstone-default-rtdb.asia-southeast1.firebasedatabase.app';
+  static const _monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
   static final _booksUri = Uri.https(_databaseHost, 'books.json');
   static final _historyUri = Uri.https(_databaseHost, 'borrowing-history.json');
 
@@ -192,7 +206,31 @@ class _BookListScreenState extends State<BookListScreen> {
     records.sort(
       (first, second) => second.timestamp.compareTo(first.timestamp),
     );
-    return records.map((record) => record.message).toList();
+    return records
+        .map((record) => _formatHistoryMessage(record.message))
+        .toList();
+  }
+
+  String _formatHistoryMessage(String message) {
+    final dateMatch = RegExp(r' on (\d{4}-\d{2}-\d{2})$').firstMatch(message);
+    if (dateMatch == null) {
+      return message;
+    }
+
+    final date = DateTime.tryParse(dateMatch.group(1)!);
+    if (date == null) {
+      return message;
+    }
+
+    return message.replaceRange(
+      dateMatch.start,
+      dateMatch.end,
+      ' on ${_formatHistoryDate(date)}',
+    );
+  }
+
+  String _formatHistoryDate(DateTime date) {
+    return '${_monthNames[date.month - 1]} ${date.day}, ${date.year}';
   }
 
   List<Book> _initialBooks() => [
@@ -288,9 +326,9 @@ class _BookListScreenState extends State<BookListScreen> {
         book.dueDate = dueDate;
       });
 
-      final date = actionTime.toLocal().toString().split(' ')[0];
       final message =
-          '${isBorrowed ? 'Borrowed' : 'Returned'} "${book.title}" on $date';
+          '${isBorrowed ? 'Borrowed' : 'Returned'} "${book.title}" '
+          'on ${_formatHistoryDate(actionTime)}';
       try {
         await _requestJson(
           'POST',

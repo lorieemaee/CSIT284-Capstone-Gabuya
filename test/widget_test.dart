@@ -185,8 +185,20 @@ void main() {
     expect(find.text('Available'), findsOneWidget);
     expect(find.text('10'), findsNWidgets(2));
     expect(find.text('0'), findsOneWidget);
+    final profileCards = find.byType(Card);
+    expect(profileCards, findsNWidgets(2));
+    final firstCardSize = tester.getSize(profileCards.at(0));
+    final secondCardSize = tester.getSize(profileCards.at(1));
+    final firstCardLeft = tester.getTopLeft(profileCards.at(0));
+    final secondCardLeft = tester.getTopLeft(profileCards.at(1));
+    expect(firstCardSize.width, secondCardSize.width);
+    expect(firstCardLeft.dx + firstCardSize.width / 2, closeTo(400, 1));
+    expect(secondCardLeft.dx + secondCardSize.width / 2, closeTo(400, 1));
 
-    await tester.drag(find.byType(ListView), const Offset(0, -180));
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -180),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sign-out-button')));
     await tester.pumpAndSettle();
@@ -229,12 +241,33 @@ void main() {
     expect(panelTopLeft.dx + panelSize.width / 2, closeTo(640, 1));
     expect(find.text('Borrowed "The Hobbit" on 2026-12-02'), findsOneWidget);
     expect(
-      find.descendant(
-        of: historyPanel,
-        matching: find.byIcon(Icons.bookmark),
-      ),
+      find.descendant(of: historyPanel, matching: find.byIcon(Icons.bookmark)),
       findsOneWidget,
     );
+  });
+
+  testWidgets('keeps profile cards centered and bounded on wide screens', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final (client, _) = await _pumpApp(tester);
+    addTearDown(client.close);
+
+    await tester.tap(find.byIcon(Icons.account_circle_outlined));
+    await tester.pumpAndSettle();
+
+    final profileCards = find.byType(Card);
+    expect(profileCards, findsNWidgets(2));
+    for (var index = 0; index < 2; index++) {
+      final size = tester.getSize(profileCards.at(index));
+      final topLeft = tester.getTopLeft(profileCards.at(index));
+      expect(size.width, lessThanOrEqualTo(760));
+      expect(topLeft.dx + size.width / 2, closeTo(640, 1));
+    }
   });
 
   testWidgets('shows the tenth sample book in the collection', (

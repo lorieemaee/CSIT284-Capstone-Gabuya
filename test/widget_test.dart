@@ -159,6 +159,7 @@ void main() {
 
     expect(find.text('Borrowing History'), findsOneWidget);
     expect(find.text('No history yet.'), findsOneWidget);
+    expect(find.byType(Card), findsOneWidget);
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -200,7 +201,15 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final (client, _) = await _pumpApp(tester);
+    final (client, _) = await _pumpApp(
+      tester,
+      history: {
+        'entry-1': {
+          'message': 'Borrowed "The Hobbit" on 2026-12-02',
+          'timestamp': '2026-12-02T10:00:00.000Z',
+        },
+      },
+    );
     addTearDown(client.close);
 
     expect(find.byType(NavigationRail), findsOneWidget);
@@ -212,6 +221,20 @@ void main() {
     await tester.tap(find.text('Borrowing history'));
     await tester.pumpAndSettle();
     expect(find.text('Borrowing History'), findsOneWidget);
+
+    final historyPanel = find.byType(Card);
+    final panelSize = tester.getSize(historyPanel);
+    final panelTopLeft = tester.getTopLeft(historyPanel);
+    expect(panelSize.width, lessThanOrEqualTo(840));
+    expect(panelTopLeft.dx + panelSize.width / 2, closeTo(640, 1));
+    expect(find.text('Borrowed "The Hobbit" on 2026-12-02'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: historyPanel,
+        matching: find.byIcon(Icons.bookmark),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows the tenth sample book in the collection', (

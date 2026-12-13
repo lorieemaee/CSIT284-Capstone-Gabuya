@@ -24,15 +24,62 @@ class BorrowingHistoryScreen extends StatelessWidget {
                 child: Card(
                   clipBehavior: Clip.antiAlias,
                   child: history.isEmpty
-                      ? const Center(child: Text('No history yet.'))
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.history_rounded,
+                                size: 40,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'No history yet.',
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
+                              const SizedBox(height: 6),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                ),
+                                child: Text(
+                                  'Borrow or return a book to see activity here.',
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
                       : ListView.separated(
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           itemCount: history.length,
                           separatorBuilder: (context, index) =>
                               const Divider(height: 1, indent: 56),
                           itemBuilder: (context, index) => ListTile(
-                            leading: const Icon(Icons.bookmark),
-                            title: Text(history[index]),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 4,
+                            ),
+                            leading: CircleAvatar(
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer,
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
+                              child: const Icon(Icons.bookmark),
+                            ),
+                            title: Text(
+                              history[index],
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
                           ),
                         ),
                 ),

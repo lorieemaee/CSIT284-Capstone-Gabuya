@@ -67,7 +67,16 @@ class _StudentLoginScreenState extends State<StudentLoginScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.menu_book, size: 56),
+                    CircleAvatar(
+                      radius: 36,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .primaryContainer,
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .onPrimaryContainer,
+                      child: const Icon(Icons.menu_book_rounded, size: 38),
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       'Book Borrowing Tracker',

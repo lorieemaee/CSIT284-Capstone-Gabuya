@@ -160,13 +160,38 @@ void main() {
     expect(find.text('Borrowing History'), findsOneWidget);
     expect(find.text('No history yet.'), findsOneWidget);
     expect(find.byType(Card), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    final selectedHistoryItem = find.byKey(
+      const Key('compact-navigation-item-1'),
+    );
+    expect(
+      find.descendant(
+        of: selectedHistoryItem,
+        matching: find.byIcon(Icons.history),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: selectedHistoryItem, matching: find.text('History')),
+      findsOneWidget,
+    );
+    final selectedBackground = tester.widget<AnimatedContainer>(
+      find.descendant(
+        of: selectedHistoryItem,
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    expect(
+      (selectedBackground.decoration! as BoxDecoration).color,
+      Theme.of(tester.element(selectedHistoryItem))
+          .colorScheme
+          .secondaryContainer,
+    );
 
     await tester.tap(find.text('Books'));
     await tester.pumpAndSettle();
 
     expect(find.text('Book Borrowing Tracker'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byKey(const Key('compact-navigation-item-0')), findsOneWidget);
   });
 
   testWidgets('opens the sample profile with live library statistics', (
@@ -207,7 +232,7 @@ void main() {
     expect(find.byKey(const Key('student-id-field')), findsOneWidget);
   });
 
-  testWidgets('uses a labeled navigation rail on wide screens', (
+  testWidgets('uses a full-row navigation drawer on wide screens', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 800);
@@ -226,7 +251,7 @@ void main() {
     );
     addTearDown(client.close);
 
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationDrawer), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Books'), findsOneWidget);
     expect(find.text('Borrowing history'), findsOneWidget);
@@ -239,8 +264,8 @@ void main() {
     final historyPanel = find.byType(Card);
     final panelSize = tester.getSize(historyPanel);
     final panelTopLeft = tester.getTopLeft(historyPanel);
-    final railWidth = tester.getSize(find.byType(NavigationRail)).width;
-    final contentCenterX = (1280 + railWidth + 1) / 2;
+    final drawerWidth = tester.getSize(find.byType(NavigationDrawer)).width;
+    final contentCenterX = (1280 + drawerWidth + 1) / 2;
     expect(panelSize.width, lessThanOrEqualTo(840));
     expect(panelTopLeft.dx + panelSize.width / 2, closeTo(contentCenterX, 1));
     expect(
@@ -251,12 +276,12 @@ void main() {
       find.descendant(of: historyPanel, matching: find.byIcon(Icons.bookmark)),
       findsOneWidget,
     );
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationDrawer), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.account_circle_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Student Member'), findsOneWidget);
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationDrawer), findsOneWidget);
 
     await tester.tap(find.text('Books'));
     await tester.pumpAndSettle();
@@ -279,8 +304,8 @@ void main() {
 
     final profileCards = find.byType(Card);
     expect(profileCards, findsNWidgets(2));
-    final railWidth = tester.getSize(find.byType(NavigationRail)).width;
-    final contentCenterX = (1280 + railWidth + 1) / 2;
+    final drawerWidth = tester.getSize(find.byType(NavigationDrawer)).width;
+    final contentCenterX = (1280 + drawerWidth + 1) / 2;
     for (var index = 0; index < 2; index++) {
       final size = tester.getSize(profileCards.at(index));
       final topLeft = tester.getTopLeft(profileCards.at(index));
@@ -311,9 +336,76 @@ void main() {
     expect(find.text('Author: J.R.R. Tolkien'), findsOneWidget);
   });
 
+  testWidgets('shows collection totals and book availability badges', (
+    WidgetTester tester,
+  ) async {
+    final (client, _) = await _pumpApp(
+      tester,
+      books: {
+        'available-book': {
+          'title': 'Available Book',
+          'author': 'Available Author',
+          'isBorrowed': false,
+          'dueDate': null,
+        },
+        'borrowed-book': {
+          'title': 'Borrowed Book',
+          'author': 'Borrowed Author',
+          'isBorrowed': true,
+          'dueDate': '2026-12-20T12:00:00.000Z',
+        },
+      },
+    );
+    addTearDown(client.close);
+
+    expect(find.text('Your collection'), findsOneWidget);
+    expect(find.text('2 total'), findsOneWidget);
+    expect(find.text('1 available'), findsOneWidget);
+    expect(find.text('1 borrowed'), findsOneWidget);
+    expect(find.byKey(const Key('book-status-available')), findsOneWidget);
+    expect(find.byKey(const Key('book-status-borrowed')), findsOneWidget);
+    expect(find.text('Due 2026-12-20'), findsOneWidget);
+  });
+
+  testWidgets('shows helpful guidance when a book search has no matches', (
+    WidgetTester tester,
+  ) async {
+    final (client, _) = await _pumpApp(tester);
+    addTearDown(client.close);
+
+    await tester.enterText(find.byType(TextField).first, 'no matching title');
+    await tester.pumpAndSettle();
+
+    expect(find.text('No matching books'), findsOneWidget);
+    expect(
+      find.text('Try another title or author, or clear your search.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('keeps the refreshed collection usable on narrow screens', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final (client, _) = await _pumpApp(tester);
+    addTearDown(client.close);
+
+    expect(find.text('Your collection'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('sorts books by title in ascending and descending order', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final (client, _) = await _pumpApp(
       tester,
       books: {
@@ -422,6 +514,11 @@ void main() {
   testWidgets('persists borrowing status and history', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final (client, requests) = await _pumpApp(tester);
     addTearDown(client.close);
 
@@ -492,6 +589,11 @@ void main() {
   testWidgets('editing a book updates its database record', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final (client, requests) = await _pumpApp(tester);
     addTearDown(client.close);
 
@@ -535,6 +637,11 @@ void main() {
   testWidgets('deleting a book removes its database record', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final (client, requests) = await _pumpApp(tester);
     addTearDown(client.close);
 

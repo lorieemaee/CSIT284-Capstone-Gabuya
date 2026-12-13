@@ -18,13 +18,78 @@ class BookTrackerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const primaryColor = Color(0xFF5C7FA3);
+    const pageBackground = Color(0xFFF3F6FA);
+    const cardBorder = Color(0xFFDFE6EF);
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: primaryColor,
+      surface: const Color(0xFFFCFDFF),
+    );
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Book Borrowing Tracker',
       theme: ThemeData(
-        primarySwatch: Colors.teal,
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        colorScheme: colorScheme,
         useMaterial3: true,
+        scaffoldBackgroundColor: pageBackground,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: pageBackground,
+          foregroundColor: Color(0xFF29394B),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          color: colorScheme.surface,
+          elevation: 1,
+          shadowColor: const Color(0x1429394B),
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: cardBorder),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: colorScheme.surface,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: cardBorder),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: cardBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+          ),
+        ),
+        navigationDrawerTheme: NavigationDrawerThemeData(
+          backgroundColor: pageBackground,
+          indicatorColor: colorScheme.secondaryContainer,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+        ),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        dividerTheme: const DividerThemeData(
+          color: Color(0xFFDFE6EF),
+          thickness: 1,
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Color(0xFF29394B),
+        ),
       ),
       home: _StudentAuthGate(
         httpClient: httpClient,

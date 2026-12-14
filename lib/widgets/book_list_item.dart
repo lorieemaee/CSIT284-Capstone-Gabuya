@@ -25,6 +25,7 @@ class BookListItem extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: ListTile(
+        isThreeLine: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
         leading: Container(
           width: 44,
@@ -54,8 +55,11 @@ class BookListItem extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _BookStatusBadge(isBorrowed: book.isBorrowed),
-                if (book.isBorrowed && book.dueDate != null)
-                  _DueDateBadge(dueDate: book.dueDate!),
+                if (book.daysUntilDue case final daysUntilDue?)
+                  _DueDateBadge(
+                    daysUntilDue: daysUntilDue,
+                    dueDate: book.dueDate!,
+                  ),
               ],
             ),
           ],
@@ -140,26 +144,50 @@ class _BookStatusBadge extends StatelessWidget {
 }
 
 class _DueDateBadge extends StatelessWidget {
-  const _DueDateBadge({required this.dueDate});
+  const _DueDateBadge({required this.daysUntilDue, required this.dueDate});
 
+  final int daysUntilDue;
   final DateTime dueDate;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final formattedDate = dueDate.toLocal().toString().split(' ')[0];
+    final isOverdue = daysUntilDue < 0;
+    final isDueToday = daysUntilDue == 0;
+    final label = switch (daysUntilDue) {
+      < 0 =>
+        'Overdue by ${daysUntilDue.abs()} '
+            '${daysUntilDue.abs() == 1 ? 'day' : 'days'}',
+      0 => 'Due today',
+      1 => 'Due in 1 day',
+      _ => 'Due in $daysUntilDue days',
+    };
+    final backgroundColor = isOverdue
+        ? colorScheme.errorContainer
+        : isDueToday
+        ? colorScheme.tertiaryContainer
+        : colorScheme.surfaceContainerLow;
+    final foregroundColor = isOverdue
+        ? colorScheme.onErrorContainer
+        : isDueToday
+        ? colorScheme.onTertiaryContainer
+        : colorScheme.onSurfaceVariant;
 
-    return Chip(
-      visualDensity: VisualDensity.compact,
-      avatar: Icon(
-        Icons.event_outlined,
-        size: 16,
-        color: colorScheme.onSurfaceVariant,
+    return Tooltip(
+      message: 'Due date: $formattedDate',
+      child: Chip(
+        visualDensity: VisualDensity.compact,
+        avatar: Icon(
+          isOverdue ? Icons.warning_amber_outlined : Icons.event_outlined,
+          size: 16,
+          color: foregroundColor,
+        ),
+        label: Text(label),
+        backgroundColor: backgroundColor,
+        side: BorderSide.none,
+        labelStyle: TextStyle(color: foregroundColor),
       ),
-      label: Text('Due $formattedDate'),
-      backgroundColor: colorScheme.surfaceContainerLow,
-      side: BorderSide.none,
-      labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
     );
   }
 }

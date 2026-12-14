@@ -4,6 +4,7 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     required this.totalBooks,
     required this.borrowedBooks,
+    required this.overdueBooks,
     required this.statisticsAvailable,
     required this.studentId,
     required this.onSignOut,
@@ -12,6 +13,7 @@ class ProfileScreen extends StatelessWidget {
 
   final int totalBooks;
   final int borrowedBooks;
+  final int overdueBooks;
   final bool statisticsAvailable;
   final String studentId;
   final VoidCallback onSignOut;
@@ -19,9 +21,6 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final availableBooks = totalBooks - borrowedBooks;
-    final total = statisticsAvailable ? '$totalBooks' : '—';
-    final borrowed = statisticsAvailable ? '$borrowedBooks' : '—';
-    final available = statisticsAvailable ? '$availableBooks' : '—';
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -85,30 +84,71 @@ class ProfileScreen extends StatelessWidget {
                               const SizedBox(height: 16),
                               const Divider(height: 1),
                               const SizedBox(height: 16),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _ProfileStat(
-                                      icon: Icons.menu_book_outlined,
-                                      label: 'Total',
-                                      value: total,
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: _ProfileStat(
-                                      icon: Icons.bookmark_added_outlined,
-                                      label: 'Borrowed',
-                                      value: borrowed,
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: _ProfileStat(
-                                      icon: Icons.library_books_outlined,
-                                      label: 'Available',
-                                      value: available,
-                                    ),
-                                  ),
-                                ],
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final columns = constraints.maxWidth >= 560
+                                      ? 4
+                                      : 2;
+                                  const spacing = 12.0;
+                                  final itemWidth =
+                                      (constraints.maxWidth -
+                                          spacing * (columns - 1)) /
+                                      columns;
+                                  final colorScheme = Theme.of(context)
+                                      .colorScheme;
+
+                                  return Wrap(
+                                    alignment: WrapAlignment.center,
+                                    spacing: spacing,
+                                    runSpacing: 20,
+                                    children: [
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _ProfileStat(
+                                          label: 'Total',
+                                          value: totalBooks,
+                                          totalBooks: totalBooks,
+                                          statisticsAvailable:
+                                              statisticsAvailable,
+                                          color: colorScheme.primary,
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _ProfileStat(
+                                          label: 'Available',
+                                          value: availableBooks,
+                                          totalBooks: totalBooks,
+                                          statisticsAvailable:
+                                              statisticsAvailable,
+                                          color: colorScheme.secondary,
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _ProfileStat(
+                                          label: 'Borrowed',
+                                          value: borrowedBooks,
+                                          totalBooks: totalBooks,
+                                          statisticsAvailable:
+                                              statisticsAvailable,
+                                          color: colorScheme.tertiary,
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _ProfileStat(
+                                          label: 'Overdue',
+                                          value: overdueBooks,
+                                          totalBooks: totalBooks,
+                                          statisticsAvailable:
+                                              statisticsAvailable,
+                                          color: colorScheme.error,
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -138,33 +178,62 @@ class ProfileScreen extends StatelessWidget {
 
 class _ProfileStat extends StatelessWidget {
   const _ProfileStat({
-    required this.icon,
     required this.label,
     required this.value,
+    required this.totalBooks,
+    required this.statisticsAvailable,
+    required this.color,
   });
 
-  final IconData icon;
   final String label;
-  final String value;
+  final int value;
+  final int totalBooks;
+  final bool statisticsAvailable;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final progress = !statisticsAvailable || totalBooks == 0
+        ? 0.0
+        : (value / totalBooks).clamp(0.0, 1.0).toDouble();
+    final percentage = (progress * 100).round();
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Column(
       children: [
-        CircleAvatar(
-          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-          foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
-          child: Icon(icon),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: Theme.of(context).colorScheme.primary,
-            fontWeight: FontWeight.w600,
+        SizedBox(
+          width: 88,
+          height: 88,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CircularProgressIndicator(
+                value: progress,
+                strokeWidth: 6,
+                backgroundColor: colorScheme.surfaceContainerHighest,
+                valueColor: AlwaysStoppedAnimation<Color>(color),
+              ),
+              Center(
+                child: Text(
+                  statisticsAvailable ? '$value' : '—',
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
           ),
         ),
-        Text(label, textAlign: TextAlign.center),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        Text(
+          statisticsAvailable ? '$percentage% of collection' : 'Unavailable',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: colorScheme.onSurfaceVariant),
+        ),
       ],
     );
   }

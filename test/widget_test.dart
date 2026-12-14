@@ -61,6 +61,18 @@ Future<(http.Client, List<http.Request>)> _pumpApp(
 }
 
 void main() {
+  testWidgets('shows a frosted glass sign-in panel over a soft background', (
+    WidgetTester tester,
+  ) async {
+    final (client, _) = await _pumpApp(tester, signIn: false);
+    addTearDown(client.close);
+
+    expect(find.byKey(const Key('login-glass-panel')), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(ImageFiltered), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('only the configured student ID can sign in', (
     WidgetTester tester,
   ) async {
@@ -210,8 +222,10 @@ void main() {
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('Borrowed'), findsOneWidget);
     expect(find.text('Available'), findsOneWidget);
+    expect(find.text('Overdue'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNWidgets(4));
     expect(find.text('10'), findsNWidgets(2));
-    expect(find.text('0'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(2));
     final profileCards = find.byType(Card);
     expect(profileCards, findsNWidgets(2));
     final firstCardSize = tester.getSize(profileCards.at(0));
@@ -222,10 +236,7 @@ void main() {
     expect(firstCardLeft.dx + firstCardSize.width / 2, closeTo(400, 1));
     expect(secondCardLeft.dx + secondCardSize.width / 2, closeTo(400, 1));
 
-    await tester.drag(
-      find.byType(SingleChildScrollView),
-      const Offset(0, -180),
-    );
+    await tester.ensureVisible(find.byKey(const Key('sign-out-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sign-out-button')));
     await tester.pumpAndSettle();
@@ -268,10 +279,8 @@ void main() {
     final contentCenterX = (1280 + drawerWidth + 1) / 2;
     expect(panelSize.width, lessThanOrEqualTo(840));
     expect(panelTopLeft.dx + panelSize.width / 2, closeTo(contentCenterX, 1));
-    expect(
-      find.text('Borrowed "The Hobbit" on December 12, 2026'),
-      findsOneWidget,
-    );
+    expect(find.text('Borrowed "The Hobbit"'), findsOneWidget);
+    expect(find.textContaining('December 12, 2026'), findsOneWidget);
     expect(
       find.descendant(of: historyPanel, matching: find.byIcon(Icons.bookmark)),
       findsOneWidget,
@@ -339,6 +348,13 @@ void main() {
   testWidgets('shows collection totals and book availability badges', (
     WidgetTester tester,
   ) async {
+    final dueDay = DateTime.now().add(const Duration(days: 2));
+    final dueDate = DateTime(
+      dueDay.year,
+      dueDay.month,
+      dueDay.day,
+      12,
+    ).toUtc().toIso8601String();
     final (client, _) = await _pumpApp(
       tester,
       books: {
@@ -352,7 +368,7 @@ void main() {
           'title': 'Borrowed Book',
           'author': 'Borrowed Author',
           'isBorrowed': true,
-          'dueDate': '2026-12-20T12:00:00.000Z',
+          'dueDate': dueDate,
         },
       },
     );
@@ -364,7 +380,87 @@ void main() {
     expect(find.text('1 borrowed'), findsOneWidget);
     expect(find.byKey(const Key('book-status-available')), findsOneWidget);
     expect(find.byKey(const Key('book-status-borrowed')), findsOneWidget);
-    expect(find.text('Due 2026-12-20'), findsOneWidget);
+    expect(find.text('Due in 2 days'), findsOneWidget);
+  });
+
+  testWidgets('shows overdue status and overdue profile statistics', (
+    WidgetTester tester,
+  ) async {
+    final overdueDay = DateTime.now().subtract(const Duration(days: 3));
+    final dueDate = DateTime(
+      overdueDay.year,
+      overdueDay.month,
+      overdueDay.day,
+      12,
+    ).toUtc().toIso8601String();
+    final (client, _) = await _pumpApp(
+      tester,
+      books: {
+        'overdue-book': {
+          'title': 'Overdue Book',
+          'author': 'Library Author',
+          'isBorrowed': true,
+          'dueDate': dueDate,
+        },
+      },
+    );
+    addTearDown(client.close);
+
+    expect(find.text('Overdue by 3 days'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.account_circle_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Overdue'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(3));
+  });
+
+  testWidgets('groups borrowing history by date and filters and searches it', (
+    WidgetTester tester,
+  ) async {
+    final (client, _) = await _pumpApp(
+      tester,
+      history: {
+        'entry-1': {
+          'message': 'Borrowed "The Hobbit" on 2026-12-12',
+          'timestamp': '2026-12-12T10:00:00.000Z',
+        },
+        'entry-2': {
+          'message': 'Returned "Clean Code" on 2026-12-12',
+          'timestamp': '2026-12-12T11:00:00.000Z',
+        },
+        'entry-3': {
+          'message': 'Borrowed "1984" on 2026-12-11',
+          'timestamp': '2026-12-11T10:00:00.000Z',
+        },
+      },
+    );
+    addTearDown(client.close);
+
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('December 12, 2026'), findsOneWidget);
+    expect(find.textContaining('December 11, 2026'), findsOneWidget);
+    expect(find.text('Borrowed "The Hobbit"'), findsOneWidget);
+    expect(find.text('Returned "Clean Code"'), findsOneWidget);
+    expect(find.text('Borrowed "1984"'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('history-filter-returned')));
+    await tester.pumpAndSettle();
+    expect(find.text('Returned "Clean Code"'), findsOneWidget);
+    expect(find.text('Borrowed "The Hobbit"'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('history-search-field')),
+      'hobbit',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No matching activity'), findsOneWidget);
+    expect(
+      find.text('Try another search or choose a different filter.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows helpful guidance when a book search has no matches', (

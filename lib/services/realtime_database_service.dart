@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/book.dart';
+import '../models/borrowing_history_entry.dart';
 
 class RealtimeDatabaseService {
   RealtimeDatabaseService({http.Client? httpClient})
@@ -92,7 +93,7 @@ class RealtimeDatabaseService {
     );
   }
 
-  Future<List<String>> loadHistory() async {
+  Future<List<BorrowingHistoryEntry>> loadHistory() async {
     final data = await _requestJson('GET', _historyUri);
     if (data == null) {
       return [];
@@ -103,7 +104,7 @@ class RealtimeDatabaseService {
       );
     }
 
-    final records = <_HistoryRecord>[];
+    final records = <BorrowingHistoryEntry>[];
     for (final entry in data.entries) {
       final value = entry.value;
       if (value is! Map<String, dynamic> ||
@@ -119,7 +120,7 @@ class RealtimeDatabaseService {
         );
       }
       records.add(
-        _HistoryRecord(
+        BorrowingHistoryEntry(
           message: value['message'] as String,
           timestamp: timestamp,
         ),
@@ -128,9 +129,13 @@ class RealtimeDatabaseService {
     records.sort(
       (first, second) => second.timestamp.compareTo(first.timestamp),
     );
-    return records
-        .map((record) => _formatHistoryMessage(record.message))
-        .toList();
+    return [
+      for (final record in records)
+        BorrowingHistoryEntry(
+          message: _formatHistoryMessage(record.message),
+          timestamp: record.timestamp,
+        ),
+    ];
   }
 
   Future<Book> addBook(Book book) async {
@@ -177,7 +182,7 @@ class RealtimeDatabaseService {
     );
   }
 
-  Future<String> saveBorrowingHistory({
+  Future<BorrowingHistoryEntry> saveBorrowingHistory({
     required Book book,
     required bool isBorrowed,
     required DateTime actionTime,
@@ -185,15 +190,13 @@ class RealtimeDatabaseService {
     final message =
         '${isBorrowed ? 'Borrowed' : 'Returned'} "${book.title}" '
         'on ${_formatHistoryDate(actionTime)}';
+    final timestamp = actionTime.toUtc();
     await _requestJson(
       'POST',
       _historyUri,
-      body: {
-        'message': message,
-        'timestamp': actionTime.toUtc().toIso8601String(),
-      },
+      body: {'message': message, 'timestamp': timestamp.toIso8601String()},
     );
-    return message;
+    return BorrowingHistoryEntry(message: message, timestamp: timestamp);
   }
 
   Future<void> deleteBook(Book book) async {
@@ -293,11 +296,4 @@ class DatabaseRequestException implements Exception {
   const DatabaseRequestException(this.message);
 
   final String message;
-}
-
-class _HistoryRecord {
-  const _HistoryRecord({required this.message, required this.timestamp});
-
-  final String message;
-  final DateTime timestamp;
 }

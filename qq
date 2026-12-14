@@ -1,0 +1,119 @@
+[33mcommit 2675b0169b4f842328ea07ef623120babf745fbf[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Sun Dec 13 16:56:37 2026 +0800
+
+    Implement major adjustments such as color grading, functionality, and improved dynamic response on different layout/orientations
+
+[33mcommit 21efb6fd6a82ccdf84994240b3fab31a54812725[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Sun Dec 13 14:09:55 2026 +0800
+
+    Adjusted book_list_screen.dart code structure
+
+[33mcommit 5c525ffdc13b563d42fc628747f6b212ed16b152[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Dec 2 20:25:06 2026 +0800
+
+    Minor fix on date format in borrow history
+
+[33mcommit 3e07749a7b8b8f201618c53d34a8a13ab915cfab[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Dec 2 20:15:58 2026 +0800
+
+    Implemented sort feature in book list screen & made the left pannel accessable globally
+
+[33mcommit 41add63cdf211f8344be73541968554eab292480[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Dec 2 19:52:57 2026 +0800
+
+    Inserted the assets from Profile screen inside a container
+
+[33mcommit 558cb59d07d3f70e1db871cd951256dad3bb6cd6[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Dec 2 19:38:30 2026 +0800
+
+    Inserted the list of book in borrowing history inside a scrollable container
+
+[33mcommit a4118fc95656cd8f1a091870654d36d5c010d0e9[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Dec 2 19:15:09 2026 +0800
+
+    Added a left panel for book_list_screen
+
+[33mcommit 0e9a0fcb98e31a11f30beefe06e3b5916c2da7af[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Dec 2 18:34:24 2026 +0800
+
+    Implement hardcode auth
+
+[33mcommit 400935f099187157f6b67d21e4d41d3e7c1ae081[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 25 20:40:02 2026 +0800
+
+    Added scroll animation
+
+[33mcommit 4562c4189b70d46fafba0f151f14249c7a522e25[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 25 20:21:27 2026 +0800
+
+    Added profile page
+
+[33mcommit 88b17b03a514879c7eaeacda2fbba2ecd7405e6f[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 25 20:03:23 2026 +0800
+
+    Fixed datas' disappearing after device is refreshed
+
+[33mcommit da889530f7364a82b8bb034ebe553ecf310fa1c4[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 25 19:45:52 2026 +0800
+
+    Implement firebase with CRUD
+
+[33mcommit 6bac077906650bfaaf463018dda7d0a4531fe327[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 18 20:16:01 2026 +0800
+
+    Made 10 dummy datas'
+
+[33mcommit 562babbd2515c1287881f3991f4c1097c1263b2c[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 18 20:12:32 2026 +0800
+
+    Made history as second screen
+
+[33mcommit 796e3c87a19dfcccf1cf70ce1fbc18bedd435922[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 18 20:08:39 2026 +0800
+
+    Added widgets and other adjustments
+
+[33mcommit d6f6251a5c53d3f1cd38546acdc4855635df02fa[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 18 20:02:17 2026 +0800
+
+    Update README
+
+[33mcommit 6664588b857944be1c143f113b71c1c7bb896581[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 18 19:43:05 2026 +0800
+
+    Set up Entry point
+
+[33mcommit 9ad839a5f859d5650743d899773f15671111d5a8[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 18 19:40:14 2026 +0800
+
+    Create Screen for book list
+
+[33mcommit f1a77cc813dce2a297c25ac18a3838c997a38061[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 18 19:37:45 2026 +0800
+
+    Create Book data model
+
+[33mcommit 6d0e1e776dbf653d629f1a5cd10b03286356376d[m
+Author: Daryl Mark <gabuyadaryl60@gmail.com>
+Date:   Wed Nov 18 19:34:53 2026 +0800
+
+    first commit

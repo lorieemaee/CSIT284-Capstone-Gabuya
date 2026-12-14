@@ -13,6 +13,25 @@ class Book {
   bool isBorrowed;
   DateTime? dueDate;
 
+  int? get daysUntilDue {
+    final date = dueDate;
+    if (!isBorrowed || date == null) {
+      return null;
+    }
+
+    final localDueDate = date.toLocal();
+    final now = DateTime.now();
+    final dueDay = DateTime.utc(
+      localDueDate.year,
+      localDueDate.month,
+      localDueDate.day,
+    );
+    final today = DateTime.utc(now.year, now.month, now.day);
+    return dueDay.difference(today).inDays;
+  }
+
+  bool get isOverdue => (daysUntilDue ?? 0) < 0;
+
   factory Book.fromRealtimeDatabase({
     required String id,
     required Object? value,

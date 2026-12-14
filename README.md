@@ -10,6 +10,8 @@ borrowing and returns, and review borrowing history.
 The app stores books and borrowing-history entries in Firebase Realtime
 Database through its REST API.
 
+-----------------------------------------------------------
+
 ## Project Objectives
 
 - Make it easy to browse and manage a book collection.
@@ -17,11 +19,15 @@ Database through its REST API.
 - Keep a searchable, filterable history of borrowing and return activity.
 - Present collection statistics in a responsive interface.
 
+-----------------------------------------------------------
+
 ## Developer Information
 
-- **Student:** Daryl Mark C. Gabuya
-- **Course:** CSIT284 — Platform-based Development (Mobile)
-- **Section:** [Enter your section]
+- Student: Daryl Mark C. Gabuya
+- Course: CSIT284 — Platform-based Development (Mobile)
+- Section: G02
+
+-----------------------------------------------------------
 
 ## Features
 
@@ -35,6 +41,8 @@ Database through its REST API.
 - Responsive navigation and layouts for narrow and wide screens.
 - Loading, validation, empty, and request-error feedback.
 
+-----------------------------------------------------------
+
 ## Technology Stack
 
 - **Flutter / Dart** — cross-platform application and UI.
@@ -45,6 +53,8 @@ Database through its REST API.
 This project uses the Firebase Realtime Database REST API; it does not use
 Firebase Authentication or the Firebase Flutter SDK.
 
+-----------------------------------------------------------
+
 ## Project Structure
 
 ```text
@@ -54,9 +64,8 @@ lib/
   screens/                          Login, collection, history, and profile
   services/                         Firebase Realtime Database REST client
   widgets/                          Collection, book-item, and dialog widgets
-test/
-  widget_test.dart                  Widget and application behavior tests
 ```
+-----------------------------------------------------------
 
 ## Installation and Setup
 
@@ -81,7 +90,6 @@ root:
 
 ```powershell
 flutter pub get
-flutter test
 flutter run -d chrome
 ```
 
@@ -93,6 +101,8 @@ The database URL is configured in `RealtimeDatabaseService`. No Firebase
 service-account key or `google-services.json` file is required by this
 REST-based implementation. If using a different database, update the host
 there and ensure its Realtime Database rules permit the intended requests.
+
+-----------------------------------------------------------
 
 ## Database Structure
 
@@ -114,12 +124,23 @@ borrowing-history/
 
 If the `books` path is empty, the app initializes it with sample books.
 
+-----------------------------------------------------------
+
 ## Screenshots
 
-Screenshots are not included yet. Add clear, current screenshots before
-submission, for example: sign-in, book collection, borrowing history, and
-profile/statistics. Use sanitized demo data and place image files in a
-`screenshots/` directory, then link them here.
+  - Sign-in Page:
+    ![Sign-in page](image.png)
+
+  - Book Collection Page:
+    ![Book collection page](image-1.png)
+
+  - Borrowing History Page:
+    ![Borrowing history page](image-2.png)
+
+  - Profile Page:
+    ![Profile page](image-3.png)
+
+-----------------------------------------------------------
 
 ## Known Limitations
 
@@ -129,9 +150,11 @@ profile/statistics. Use sanitized demo data and place image files in a
   to an authenticated student.
 - The app does not prevent two users from borrowing the same book concurrently.
 - Database security rules are managed in Firebase and are not included in this
-  repository. Review them before exposing real data or deploying publicly.
+  repository. Need reviewing before exposing real data or deploying publicly.
 - There is no live database subscription; data is loaded when the collection
   screen starts and changes are written through REST requests.
+
+-----------------------------------------------------------
 
 ## Future Improvements
 
@@ -141,11 +164,3 @@ profile/statistics. Use sanitized demo data and place image files in a
 - Support multiple library roles, such as student and librarian.
 - Add automated deployment, release builds, and broader integration testing.
 
-## Testing
-
-Run the widget tests and static analysis from the repository root:
-
-```powershell
-flutter test
-flutter analyze
-```
